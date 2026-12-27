@@ -57,8 +57,6 @@ Copie .env.example para .env e preencha:
 |----------------------|-----------------------------------------------|
 | index.html           | Chat completo (front, dados simulados)        |
 | mcp-config.json      | Configuração MCP reutilizável                 |
-| server/index.js      | Backend Node.js com Plaid real (Etapa 2)      |
-| server/package.json  | Dependências do backend                       |
 | .env.example         | Template de variáveis                         |
 | .gitignore           | Ignora .env, node_modules, etc.               |
 
