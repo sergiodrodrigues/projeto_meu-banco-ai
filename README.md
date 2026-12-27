@@ -6,17 +6,21 @@ Chat de finanças pessoais com dados simulados (Plaid Sandbox) e documentação 
 
 ### Frontend (Chat)
 
-    open index.html
-# ou
+##### Abrir
+
+   [`index.html`](index.html)
+
+##### ou
+
     python3 -m http.server 8080
 
-### Backend (Etapa 2 — opcional)
+### Backend 
 
     cd server
     npm install
     npm run dev
 
-O backend expõe /api/accounts, /api/transactions e /api/balances consultando a Plaid Sandbox de verdade.
+O backend usa /api/accounts, /api/transactions e /api/balances consultando a Plaid Sandbox.
 
 ## 🔌 Configuração MCP
 
