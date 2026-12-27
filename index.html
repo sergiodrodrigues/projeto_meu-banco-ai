@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Banco AI</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f0f14;
+    color: #e2e2e8;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 16px 24px;
+    background: #16161e;
+    border-bottom: 1px solid #2a2a35;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header .logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #fff;
+  }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header .badge {
+    font-size: 11px; background: #2a2a35; padding: 3px 8px;
+    border-radius: 6px; color: #9ca3af;
+  }
+  #chat {
+    flex: 1; overflow-y: auto; padding: 24px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .msg {
+    max-width: 720px; padding: 14px 18px;
+    border-radius: 14px; font-size: 14px; line-height: 1.6;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:none;} }
+  .msg.user {
+    align-self: flex-end;
+    background: #4f46e5; color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: #1e1e2a; border: 1px solid #2a2a35;
+    border-bottom-left-radius: 4px;
+  }
+  .msg.bot table {
+    width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 13px;
+  }
+  .msg.bot th {
+    text-align: left; padding: 8px 12px;
+    background: #252530; color: #a5b4fc; font-weight: 600;
+    border-bottom: 1px solid #333;
+  }
+  .msg.bot td {
+    padding: 8px 12px; border-bottom: 1px solid #222;
+  }
+  .msg.bot tr:last-child td { border-bottom: none; }
+  .msg.bot .positive { color: #34d399; }
+  .msg.bot .negative { color: #f87171; }
+  .msg.bot h3 { font-size: 15px; margin-bottom: 8px; color: #c4b5fd; }
+  .msg.bot ul { padding-left: 20px; margin: 8px 0; }
+  .msg.bot li { margin: 4px 0; }
+  .msg.bot code {
+    background: #252530; padding: 2px 6px; border-radius: 4px;
+    font-size: 12px; color: #a5b4fc;
+  }
+  .suggestions {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    padding: 0 24px 12px;
+  }
+  .suggestions button {
+    background: #1e1e2a; border: 1px solid #2a2a35;
+    color: #a5b4fc; padding: 8px 14px; border-radius: 20px;
+    font-size: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .suggestions button:hover {
+    background: #2a2a35; border-color: #6366f1;
+  }
+  .input-area {
+    padding: 16px 24px; background: #16161e;
+    border-top: 1px solid #2a2a35;
+    display: flex; gap: 12px;
+  }
+  .input-area input {
+    flex: 1; padding: 12px 16px;
+    background: #1e1e2a; border: 1px solid #2a2a35;
+    border-radius: 12px; color: #e2e2e8; font-size: 14px;
+    outline: none; transition: border 0.2s;
+  }
+  .input-area input:focus { border-color: #6366f1; }
+  .input-area button {
+    padding: 12px 20px; background: #4f46e5;
+    border: none; border-radius: 12px; color: #fff;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .input-area button:hover { background: #4338ca; }
+  .typing {
+    display: inline-flex; gap: 4px; padding: 4px 0;
+  }
+  .typing span {
+    width: 6px; height: 6px; background: #6366f1;
+    border-radius: 50%; animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100% { transform:translateY(0);} 40% { transform:translateY(-6px);} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">M</div>
+  <h1>Meu Banco AI</h1>
+  <span class="badge">Sandbox · Plaid</span>
+</header>
+
+<div id="chat"></div>
+
+<div class="suggestions">
+  <button onclick="sendSuggestion('Quais são minhas contas?')">Minhas contas</button>
+  <button onclick="sendSuggestion('Meus saldos')">Saldos</button>
+  <button onclick="sendSuggestion('Padrões de gasto por categoria')">Gastos por categoria</button>
+  <button onclick="sendSuggestion('Transações dos últimos 7 dias')">Últimos 7 dias</button>
+  <button onclick="sendSuggestion('Onde posso economizar?')">Economizar</button>
+</div>
+
+<div class="input-area">
+  <input id="input" placeholder="Pergunte sobre suas finanças..." onkeydown="if(event.key==='Enter')send()">
+  <button onclick="send()">Enviar</button>
+</div>
+
+<script>
+const RATE = 5.65;
+
+const accounts = [
+  { id: "acc_1", name: "Conta Corrente", type: "checking", institution: "First Bank", balance: 4250.75, currency: "USD" },
+  { id: "acc_2", name: "Conta Poupança", type: "savings", institution: "First Bank", balance: 12800.00, currency: "USD" },
+  { id: "acc_3", name: "Cartão de Crédito", type: "credit", institution: "First Bank", balance: -1340.20, currency: "USD" },
+];
+
+const transactions = [
+  { date: "2026-12-26", description: "Starbucks", category: "Alimentação", amount: 8.50, account: "acc_1" },
+  { date: "2026-12-26", description: "Uber", category: "Transporte", amount: 22.00, account: "acc_1" },
+  { date: "2026-12-25", description: "Supermercado Pão de Açúcar", category: "Alimentação", amount: 185.30, account: "acc_1" },
+  { date: "2026-12-25", description: "Netflix", category: "Lazer", amount: 55.90, account: "acc_1" },
+  { date: "2026-12-24", description: "Farmácia Drogasil", category: "Saúde", amount: 67.40, account: "acc_1" },
+  { date: "2026-12-24", description: "Salário ACME Corp", category: "Renda", amount: -5200.00, account: "acc_1" },
+  { date: "2026-12-23", description: "iFood", category: "Alimentação", amount: 78.90, account: "acc_3" },
+  { date: "2026-12-23", description: "Spotify", category: "Lazer", amount: 21.90, account: "acc_1" },
+  { date: "2026-12-22", description: "Posto Shell", category: "Transporte", amount: 250.00, account: "acc_1" },
+  { date: "2026-12-22", description: "Amazon", category: "Compras", amount: 340.00, account: "acc_3" },
+  { date: "2026-12-21", description: "Restaurante Fogo de Chão", category: "Alimentação", amount: 195.00, account: "acc_3" },
+  { date: "2026-12-21", description: "Academia Smart Fit", category: "Saúde", amount: 119.90, account: "acc_1" },
+  { date: "2026-12-20", description: "Cinemark", category: "Lazer", amount: 89.00, account: "acc_1" },
+  { date: "2026-12-20", description: "Supermercado Carrefour", category: "Alimentação", amount: 320.50, account: "acc_1" },
+  { date: "2026-12-19", description: "99app", category: "Transporte", amount: 35.00, account: "acc_1" },
+];
+
+function fmt(v) {
+  const sign = v < 0 ? "+" : "-";
+  return sign + " R$ " + Math.abs(v * RATE).toLocaleString('pt-BR', {minimumFractionDigits:2});
+}
+function fmtUSD(v) {
+  const sign = v < 0 ? "+" : "-";
+  return sign + " $ " + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:2});
+}
+
+function getResponse(q) {
+  const s = q.toLowerCase();
+
+  if (s.includes("conta") && (s.includes("minha") || s.includes("quais"))) {
+    return `<h3>📋 Suas Contas</h3>
+      <table><tr><th>Conta</th><th>Tipo</th><th>Instituição</th><th>Saldo</th></tr>
+      ${accounts.map(a => `<tr><td>${a.name}</td><td>${a.type}</td><td>${a.institution}</td><td class="${a.balance<0?'negative':'positive'}">${fmt(a.balance)}</td></tr>`).join('')}
+      </table>
+      <p>💡 <em>Valores convertidos a R$ ${RATE}/USD (taxa declarada, sandbox).</em></p>`;
+  }
+
+  if (s.includes("saldo") || s.includes("balance")) {
+    const total = accounts.reduce((s,a) => s + a.balance, 0);
+    return `<h3>💰 Saldos Atuais</h3>
+      <table><tr><th>Conta</th><th>Saldo (USD)</th><th>Saldo (BRL)</th></tr>
+      ${accounts.map(a => `<tr><td>${a.name}</td><td>${fmtUSD(a.balance)}</td><td class="${a.balance<0?'negative':'positive'}">${fmt(a.balance)}</td></tr>`).join('')}
+      <tr><td><strong>Total</strong></td><td><strong>${fmtUSD(total)}</strong></td><td><strong>${fmt(total)}</strong></td></tr>
+      </table>`;
+  }
+
+  if (s.includes("categoria") || s.includes("gasto") || s.includes("padrão")) {
+    const cats = {};
+    transactions.filter(t => t.amount > 0).forEach(t => {
+      cats[t.category] = (cats[t.category] || 0) + t.amount;
+    });
+    const sorted = Object.entries(cats).sort((a,b) => b[1]-a[1]);
+    const max = sorted[0][1];
+    return `<h3>📊 Padrões de Gasto por Categoria</h3>
+      <table><tr><th>Categoria</th><th>Total (USD)</th><th>Total (BRL)</th><th>Percentual</th></tr>
+      ${sorted.map(([cat, val]) => `<tr><td>${cat}</td><td>$ ${val.toFixed(2)}</td><td>${fmt(val)}</td><td>${(val/max*100).toFixed(0)}%</td></tr>`).join('')}
+      </table>
+      <p>⚠️ Na Plaid, <strong>valor positivo = saída</strong> (despesa).</p>`;
+  }
+
+  if (s.includes("transação") || s.includes("dia") || s.includes("último")) {
+    return `<h3>🧾 Transações Recentes</h3>
+      <table><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th></tr>
+      ${transactions.slice(0,10).map(t => `<tr><td>${t.date}</td><td>${t.description}</td><td>${t.category}</td><td class="${t.amount<0?'positive':'negative'}">${fmt(t.amount)}</td></tr>`).join('')}
+      </table>
+      <p><em>Verde = entrada | Vermelho = saída</em></p>`;
+  }
+
+  if (s.includes("economizar") || s.includes("dica") || s.includes("poupar")) {
+    const food = transactions.filter(t => t.category === 'Alimentação' && t.amount > 0).reduce((s,t) => s+t.amount, 0);
+    const transport = transactions.filter(t => t.category === 'Transporte' && t.amount > 0).reduce((s,t) => s+t.amount, 0);
+    const streaming = transactions.filter(t => t.description === 'Netflix' || t.description === 'Spotify').reduce((s,t) => s+t.amount, 0);
+    const shopping = transactions.filter(t => t.category === 'Compras' && t.amount > 0).reduce((s,t) => s+t.amount, 0);
+    return `<h3>💡 Oportunidades de Economia</h3>
+      <ul>
+      <li><strong>Alimentação fora:</strong> ${fmt(food)}/semana. Cozinhar 2x/semana poupa ~R$ 400/mês.</li>
+      <li><strong>Streaming:</strong> Netflix + Spotify = ${fmt(streaming)}/semana. Considere plano compartilhado.</li>
+      <li><strong>Transporte:</strong> ${fmt(transport)}/semana em apps. Rota fixa? A pé ou bike reduzem 40%.</li>
+      <li><strong>Compras:</strong> ${fmt(shopping)} no período. Defina um teto mensal.</li>
+      </ul>
+      <p>📈 <strong>Projeção:</strong> aplicando as 4 dicas, você poupa ~R$ 1.200/mês extra.</p>`;
+  }
+
+  if (s.includes("item") || s.includes("pluggy") || s.includes("mcp")) {
+    return `<h3>ℹ️ Sobre a Pluggy / MCP</h3>
+      <p>Um <strong>Item</strong> na Pluggy é a representação de uma <em>conexão</em> entre um usuário e sua instituição financeira. É criado via <code>POST /items</code> com um <code>client_id</code> e um token de acesso.</p>
+      <p>Uma vez criado, você pode consultar:</p>
+      <ul>
+      <li><code>GET /accounts</code> — lista de contas</li>
+      <li><code>GET /balances</code> — saldos</li>
+      <li><code>GET /transactions</code> — transações</li>
+      </ul>
+      <p>Fonte: <code>docs.pluggy.ai</code> via MCP Streamable HTTP.</p>`;
+  }
+
+  return `<p>Entendi sua pergunta: <em>"${q}"</em></p>
+    <p>Posso ajudar com:</p>
+    <ul>
+    <li>Minhas contas e saldos</li>
+    <li>Padrões de gasto por categoria</li>
+    <li>Transações recentes</li>
+    <li>Dicas de economia</li>
+    <li>Informações sobre Pluggy / MCP</li>
+    </ul>
+    <p>Use os botões abaixo ou reformule a pergunta. 🏦</p>`;
+}
+
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+
+function addMsg(text, cls) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + cls;
+  div.innerHTML = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addTyping() {
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typing';
+  div.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+function send() {
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  addMsg(q, 'user');
+  addTyping();
+  setTimeout(() => {
+    removeTyping();
+    addMsg(getResponse(q), 'bot');
+  }, 800 + Math.random() * 600);
+}
+
+function sendSuggestion(q) {
+  input.value = q;
+  send();
+}
+
+setTimeout(() => {
+  addMsg('Olá! 👋 Sou seu assistente financeiro. Tenho acesso às suas contas via <strong>Plaid Sandbox</strong> e documentação <strong>Pluggy</strong> via MCP.<br><br>Como posso ajudar hoje?', 'bot');
+}, 400);
+</script>
+</body>
+</html>   
